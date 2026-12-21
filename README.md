@@ -1,6 +1,6 @@
 # vsTAAmbk_lite
 
-A mini version of vsTAAmbk: keeps **EEDI3**, removed all script dependencies, and replaced depreciated dependencies with what's current.
+A mini version of vsTAAmbk: keeps only **EEDI3** antialiasing, removes all script dependencies on `mvsfunc` / `havsfunc`, and replaces deprecated dependencies with current ones.
 
 The clip is first anti-aliased (AA), then the AA result replaces the original frame only inside the region specified by an edge mask; the rest of the frame is left untouched, so jaggies are removed while original detail is preserved as much as possible.
 
@@ -24,12 +24,12 @@ A RuntimeError is raised when vszip is not loaded.
 | Plugin                                                                                                         | Condition                                                                |
 |----------------------------------------------------------------------------------------------------------------|--------------------------------------------------------------------------|
 | [tcanny (GitHub/HomeOfVapourSynthEvolution)](https://github.com/HomeOfVapourSynthEvolution/VapourSynth-TCanny) | default mask `mtype=1` (Sobel), `mtype=5` (`Canny_Old`), `mtype='Canny'` |
-| [rgvs (GitHub/vs-removegrain)](https://github.com/vapoursynth/vs-removegrain)                                  | `mtype='Prewitt'/'TEdge'/'Canny_Old'`; `sharp=-1`; `aarepair≠0`          |
+| [zsmooth (GitHub/adworacz)](https://github.com/adworacz/zsmooth) | `mtype='Prewitt'/'TEdge'/'Canny_Old'`; `sharp=-1`; `aarepair≠0` (namespace `zsmooth`) |
 | [mvutensils (GitHub/myrsloik)](https://github.com/myrsloik/mvutensils)                                         | `stabilize≠0` (namespace `mvu`)                                          |
 | [awarp (GitHub/HolyWu)](https://github.com/HolyWu/VapourSynth-AWarp)                                           | `thin≠0` (namespace `awarp`)                                             |
 | [fmtconv (GitHub/EleonoreMizo)](https://github.com/EleonoreMizo/fmtconv)                                       | fallback when built-in resize / bit-depth conversion fails               |
 
-> Windows x64 runtime dependencies are bundled with the repository in the `dependencies_Win_x64\` for testing, (`awarp.dll`, `fmtconv.dll`, `RemoveGrainVS_x64.dll`, `TCanny.dll`, plus the `mvutensils\` and `vszip\` subdirectories); the test scripts under `test\` load plugins from that directory.
+> Windows x64 runtime dependencies are bundled with the repository in the `dependencies_Win_x64\` for testing, (`awarp.dll`, `fmtconv.dll`, `TCanny.dll`, plus the `mvutensils\`, `vszip\` and `zsmooth\` subdirectories; `zsmooth\zsmooth.dll` replaces the old `RemoveGrainVS_x64.dll`/rgvs dependency); the test scripts under `test\` load plugins from that directory.
 > 
 > Thex64 dependencies are provided (most VapourSynth filters do not support 32-bit).
 
@@ -76,8 +76,8 @@ TAAmbk(clip, aatype=2, aatypeu=None, aatypev=None, strength=0.0, cycle=0, mtype=
 | `txtmask`           | 0                                         | Build a mask protecting white subtitles (YUV clips only). Value is a luma threshold (0–255): regions brighter than the threshold with chroma near 128±2 are treated as subtitles and keep the original frame (no AA).                                                                                                                                                 |
 | `txtfade`           | 0                                         | Fade-in / fade-out frames for the subtitle mask, for subtitles that fade in and out.                                                                                                                                                                                                                                                                                  |
 | `thin`              | 0                                         | Thin / warp lines with AWarp before AA (requires the awarp plugin). Implemented by `_awarp_thin()`: Sobel-composed gradient mask (with threshold normalization and range clamping), blurred, then warped; for YUV the mask is composed from the Y plane only. Threshold adjustable via `awarp_thresh` (default 128).                                                  |
-| `sharp`             | 0                                         | Post-AA sharpening:<br />`0`: none<br />`0 < sharp < 1`: convolution sharpening (similar to Avisynth's sharpen)<br />`-1`: Contra-Sharpen (requires rgvs)<br />Other values raise (LSFmod removed along with the havsfunc dependency; use the two forms above).                                                                                                       |
-| `aarepair`          | 0                                         | Remove artifacts introduced by the AA kernel via Repair. Positive: `Repair(src, processed, mode=aarepair)`; negative: `Repair(processed, src, mode=-aarepair)` (requires rgvs).                                                                                                                                                                                       |
+| `sharp`             | 0                                         | Post-AA sharpening:<br />`0`: none<br />`0 < sharp < 1`: convolution sharpening (similar to Avisynth's sharpen)<br />`-1`: Contra-Sharpen (requires zsmooth)<br />Other values raise (LSFmod removed along with the havsfunc dependency; use the two forms above).                                                                                                       |
+| `aarepair`          | 0                                         | Remove artifacts introduced by the AA kernel via Repair. Positive: `Repair(src, processed, mode=aarepair)`; negative: `Repair(processed, src, mode=-aarepair)` (requires zsmooth).                                                                                                                                                                                       |
 | `postaa`            | True when 0.4 ≤ `abs(sharp)` ≤ 1          | Decide whether to engage counter sharpening-induced jaggies with soothe (temporal average of the diff).                                                                                                                                                                                                                                                               |
 | `src`               | clip                                      | Reference clip used for sharpening, repair and mask merging; requires equal pixel format and resolution.                                                                                                                                                                                                                                                              |
 | `stabilize`         | 0                                         | Stabilize temporal changes with mvutensils (`mvu.Super` → `mvu.AnalyseMany` → `mvu.Degrain` denoises the diff between clip and src, then adds it back); value is the temporal radius 1–3 (requires the mvutensils plugin; see above for differences from legacy mvtools).                                                                                             |
@@ -141,7 +141,7 @@ Relative to the full `vsTAAmbk_src.py`:
 | `vsTAAmbk_src.py`       | Full version of the upstream script (all AA kernels, requires mvsfunc / havsfunc), for reference only                                                                                              |
 | `README_src.md`         | Original English notes of the upstream project                                                                                                                                                     |
 | `test/`                 | Functional tests `test01`–`test10`: AA core, mtype, mask parameters, sharpening / repair, subtitle mask, showmask, thin, stabilize, kwargs / src, vszip kernel; shared helpers in `test/common.py` |
-| `dependencies_Win_x64/` | Bundled Windows x64 runtime plugins (`awarp.dll`, `fmtconv.dll`, `RemoveGrainVS_x64.dll`, `TCanny.dll`, plus the `mvutensils\` and `vszip\` subdirectories); loaded by the test scripts            |
+| `dependencies_Win_x64/` | Bundled Windows x64 runtime plugins (`awarp.dll`, `fmtconv.dll`, `TCanny.dll`, plus the `mvutensils\`, `vszip\` and `zsmooth\` subdirectories); loaded by the test scripts            |
 
 ## Tests
 

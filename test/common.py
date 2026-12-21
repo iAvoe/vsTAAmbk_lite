@@ -25,7 +25,7 @@ FAILURES = []
 PLUGINS = [
     (r"vszip\vszip.dll", "vszip"),
     ("TCanny.dll", "tcanny"),
-    ("RemoveGrainVS_x64.dll", "rgvs"),
+    (r"zsmooth\zsmooth.dll", "zsmooth"),
     ("fmtconv.dll", "fmtc"),
     (r"mvutensils\mvutensils.dll", "mvu"),
     ("awarp.dll", "awarp"),

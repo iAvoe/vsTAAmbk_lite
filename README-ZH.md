@@ -1,6 +1,6 @@
 # vsTAAmbk_lite
 
-vsTAAmbk 的迷你版：保留了 **EEDI3**，删除了所有脚本依赖项，并将已弃用的依赖项替换为当前版本。
+vsTAAmbk 的精简版本：仅保留 **EEDI3** 抗锯齿，解除对 `mvsfunc` / `havsfunc` 的全部脚本依赖，并将已弃用的依赖替换为当前版本。
 
 先对 clip 做抗锯齿（AA），再在边缘 mask 指定的区域内用 AA 结果替换原帧，其余区域保持原样，从而在消除锯齿的同时尽量保留原有细节。
 
@@ -24,12 +24,12 @@ vsTAAmbk 的迷你版：保留了 **EEDI3**，删除了所有脚本依赖项，�
 | 插件                                                                                                            | 条件                                                              |
 |---------------------------------------------------------------------------------------------------------------|-----------------------------------------------------------------|
 | [tcanny（GitHub/HomeOfVapourSynthEvolution）](https://github.com/HomeOfVapourSynthEvolution/VapourSynth-TCanny) | 默认 mask `mtype=1`（Sobel）、`mtype=5`（`Canny_Old`）、`mtype='Canny'` |
-| [rgvs（GitHub/vs-removegrain）](https://github.com/vapoursynth/vs-removegrain)                                  | `mtype='Prewitt'/'TEdge'/'Canny_Old'`；`sharp=-1`；`aarepair≠0`   |
+| [zsmooth（GitHub/adworacz）](https://github.com/adworacz/zsmooth) | `mtype='Prewitt'/'TEdge'/'Canny_Old'`；`sharp=-1`；`aarepair≠0`（命名空间 `zsmooth`） |
 | [mvutensils（GitHub/myrsloik）](https://github.com/myrsloik/mvutensils)                                         | `stabilize≠0`（命名空间 `mvu`）                                       |
 | [awarp（GitHub/HolyWu）](https://github.com/HolyWu/VapourSynth-AWarp)                                           | `thin≠0`（命名空间 `awarp`）                                          |
 | [fmtconv（GitHub/EleonoreMizo）](https://github.com/EleonoreMizo/fmtconv)                                       | 内置 resize / 位深转换失败时的回退                                          |
 
-> Windows x64 运行时依赖已随仓库打包在 `dependencies_Win_x64\` 目录供测试使用（`awarp.dll`、`fmtconv.dll`、`RemoveGrainVS_x64.dll`、`TCanny.dll` 及 `mvutensils\`、`vszip\` 子目录），`test\` 下的测试脚本即从该目录加载插件。
+> Windows x64 运行时依赖已随仓库打包在 `dependencies_Win_x64\` 目录供测试使用（`awarp.dll`、`fmtconv.dll`、`TCanny.dll` 及 `mvutensils\`、`vszip\`、`zsmooth\` 子目录；其中 `zsmooth\zsmooth.dll` 替代原来的 `RemoveGrainVS_x64.dll`/rgvs 依赖），`test\` 下的测试脚本即从该目录加载插件。
 >
 > 仅提供 x64 依赖（绝大多数 VapourSynth 滤镜不支持 32 位）。
 
@@ -76,8 +76,8 @@ TAAmbk(clip, aatype=2, aatypeu=None, aatypev=None, strength=0.0, cycle=0, mtype=
 | `txtmask`           | 0                                 | 创建保护白色字幕的 mask（仅 YUV clip）。值为亮度阈值（0~255）：亮度大于阈值且色度处于 128±2 附近的区域视为字幕，保留原帧不做 AA。                                                                                                                                                                                                                    |
 | `txtfade`           | 0                                 | 字幕 mask 淡入淡出的帧数，适用于渐显渐隐的字幕。                                                                                                                                                                                                                                                                        |
 | `thin`              | 0                                 | 应用 AA 前用 AWarp 细化 / 扭曲线条（需要 awarp 插件）。由 `_awarp_thin()` 实现：Sobel 合成梯度 mask（含阈值归一化与范围钳制）并模糊后执行 warp；YUV 时 mask 仅由 Y 平面合成。阈值可用 `awarp_thresh` 调整（默认 128）。                                                                                                                                            |
-| `sharp`             | 0                                 | AA 后的锐化：<br />`0`：不锐化<br />`0 < sharp < 1`：卷积锐化（类似 Avisynth 的 sharpen）<br />`-1`：Contra-Sharpen（需要 rgvs）<br />其余值报错（LSFmod 已随 havsfunc 依赖移除，请使用上述两种取值）。                                                                                                                                            |
-| `aarepair`          | 0                                 | 用 Repair 去除 AA 内核引入的伪影。正值为 `Repair(src, 处理后, mode=aarepair)`，负值为 `Repair(处理后, src, mode=-aarepair)`（需要 rgvs）。                                                                                                                                                                                      |
+| `sharp`             | 0                                 | AA 后的锐化：<br />`0`：不锐化<br />`0 < sharp < 1`：卷积锐化（类似 Avisynth 的 sharpen）<br />`-1`：Contra-Sharpen（需要 zsmooth）<br />其余值报错（LSFmod 已随 havsfunc 依赖移除，请使用上述两种取值）。                                                                                                                                            |
+| `aarepair`          | 0                                 | 用 Repair 去除 AA 内核引入的伪影。正值为 `Repair(src, 处理后, mode=aarepair)`，负值为 `Repair(处理后, src, mode=-aarepair)`（需要 zsmooth）。                                                                                                                                                                                      |
 | `postaa`            | 仅当 `0.4 ≤ abs(sharp) ≤ 1` 时为 True | 是否用 soothe（时域平均差分）抵消锐化引入的锯齿。                                                                                                                                                                                                                                                                       |
 | `src`               | clip                              | 用于锐化、repair、mask 合并等的参考 clip，格式与分辨率必须与 clip 一致。                                                                                                                                                                                                                                                    |
 | `stabilize`         | 0                                 | 用 mvutensils 稳定时域变化（`mvu.Super` → `mvu.AnalyseMany` → `mvu.Degrain` 对 clip 与 src 的差分去噪后回加），值为时域半径 1~3（需要 mvutensils 插件，与旧版 mvtools 的差异见上文）。                                                                                                                                                        |
@@ -141,7 +141,7 @@ TAAmbk(clip, aatype=2, aatypeu=None, aatypev=None, strength=0.0, cycle=0, mtype=
 | `vsTAAmbk_src.py`       | 上游完整版脚本（含全部 AA 内核，需 mvsfunc / havsfunc），仅供参考                                                                                        |
 | `README_src.md`         | 上游项目的原始英文说明                                                                                                                         |
 | `test/`                 | 功能测试 `test01`–`test10`：AA 内核、mtype、mask 参数、锐化 / repair、字幕 mask、showmask、thin、stabilize、kwargs / src、vszip 内核；共用工具见 `test/common.py` |
-| `dependencies_Win_x64/` | 随仓库打包的 Windows x64 运行时插件（`awarp.dll`、`fmtconv.dll`、`RemoveGrainVS_x64.dll`、`TCanny.dll` 及 `mvutensils\`、`vszip\` 子目录），由测试脚本加载       |
+| `dependencies_Win_x64/` | 随仓库打包的 Windows x64 运行时插件（`awarp.dll`、`fmtconv.dll`、`TCanny.dll` 及 `mvutensils\`、`vszip\`、`zsmooth\` 子目录），由测试脚本加载       |
 
 ## 测试
 

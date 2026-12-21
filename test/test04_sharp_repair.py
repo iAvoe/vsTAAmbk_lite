@@ -8,7 +8,7 @@ from common import core, source, check, digest, expect_error, load_plugins, fini
 import vsTAAmbk_lite as taa
 
 W, H, FRAMES = 160, 120, 3
-avail = load_plugins(required=("tcanny", "rgvs", "vszip"))
+avail = load_plugins(required=("tcanny", "zsmooth", "vszip"))
 src = source(vs.YUV420P8, W, H, FRAMES)
 base = digest(src)
 
