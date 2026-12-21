@@ -1,6 +1,6 @@
 # vsTAAmbk_lite
 
-A mini version of vsTAAmbk: keeps only **EEDI3** antialiasing and removes all script dependencies on `mvsfunc` / `havsfunc`.
+A mini version of vsTAAmbk: keeps **EEDI3**, removed all script dependencies, and replaced depreciated dependencies with what's current.
 
 The clip is first anti-aliased (AA), then the AA result replaces the original frame only inside the region specified by an edge mask; the rest of the frame is left untouched, so jaggies are removed while original detail is preserved as much as possible.
 
