@@ -29,9 +29,11 @@ A RuntimeError is raised when vszip is not loaded.
 | [awarp (GitHub/HolyWu)](https://github.com/HolyWu/VapourSynth-AWarp)                                           | `thin≠0` (namespace `awarp`)                                             |
 | [fmtconv (GitHub/EleonoreMizo)](https://github.com/EleonoreMizo/fmtconv)                                       | fallback when built-in resize / bit-depth conversion fails               |
 
-> Windows x64 runtime dependencies are bundled with the repository in the `dependencies_Win_x64\` for testing, (`awarp.dll`, `fmtconv.dll`, `TCanny.dll`, plus the `mvutensils\`, `vszip\` and `zsmooth\` subdirectories; `zsmooth\zsmooth.dll` replaces the old `RemoveGrainVS_x64.dll`/rgvs dependency); the test scripts under `test\` load plugins from that directory.
+> Windows x64 runtime dependencies are bundled with the repository in the `dependencies_Win_x64\` for testing, (`awarp.dll`, `fmtconv.dll`, `TCanny.dll`, plus the `mvutensils\`, `vszip\` and `zsmooth\` subdirectories);
 > 
-> Thex64 dependencies are provided (most VapourSynth filters do not support 32-bit).
+> The test scripts under `test\` load plugins from that directory.
+> 
+> The x64 dependencies are provided (most VapourSynth filters do not support 32-bit).
 
 ### Differences between mvutensils and legacy mvtools
 

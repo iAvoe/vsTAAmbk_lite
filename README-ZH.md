@@ -29,7 +29,9 @@ vsTAAmbk 的精简版本：仅保留 **EEDI3** 抗锯齿，解除对 `mvsfunc` /
 | [awarp（GitHub/HolyWu）](https://github.com/HolyWu/VapourSynth-AWarp)                                           | `thin≠0`（命名空间 `awarp`）                                          |
 | [fmtconv（GitHub/EleonoreMizo）](https://github.com/EleonoreMizo/fmtconv)                                       | 内置 resize / 位深转换失败时的回退                                          |
 
-> Windows x64 运行时依赖已随仓库打包在 `dependencies_Win_x64\` 目录供测试使用（`awarp.dll`、`fmtconv.dll`、`TCanny.dll` 及 `mvutensils\`、`vszip\`、`zsmooth\` 子目录；其中 `zsmooth\zsmooth.dll` 替代原来的 `RemoveGrainVS_x64.dll`/rgvs 依赖），`test\` 下的测试脚本即从该目录加载插件。
+> Windows x64 运行时依赖已随仓库打包在 `dependencies_Win_x64\` 目录供测试使用（`awarp.dll`、`fmtconv.dll`、`TCanny.dll` 及 `mvutensils\`、`vszip\`、`zsmooth\` 子目录）
+>
+> `test\` 下的测试脚本即从该目录加载插件。
 >
 > 仅提供 x64 依赖（绝大多数 VapourSynth 滤镜不支持 32 位）。
 
