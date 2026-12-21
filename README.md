@@ -24,7 +24,7 @@ A RuntimeError is raised when vszip is not loaded.
 | Plugin                                                                                                         | Condition                                                                |
 |----------------------------------------------------------------------------------------------------------------|--------------------------------------------------------------------------|
 | [tcanny (GitHub/HomeOfVapourSynthEvolution)](https://github.com/HomeOfVapourSynthEvolution/VapourSynth-TCanny) | default mask `mtype=1` (Sobel), `mtype=5` (`Canny_Old`), `mtype='Canny'` |
-| rgvs                                                                                                           | `mtype='Prewitt'/'TEdge'/'Canny_Old'`; `sharp=-1`; `aarepair≠0`          |
+| [rgvs (GitHub/vs-removegrain)](https://github.com/vapoursynth/vs-removegrain)                                  | `mtype='Prewitt'/'TEdge'/'Canny_Old'`; `sharp=-1`; `aarepair≠0`          |
 | [mvutensils (GitHub/myrsloik)](https://github.com/myrsloik/mvutensils)                                         | `stabilize≠0` (namespace `mvu`)                                          |
 | [awarp (GitHub/HolyWu)](https://github.com/HolyWu/VapourSynth-AWarp)                                           | `thin≠0` (namespace `awarp`)                                             |
 | [fmtconv (GitHub/EleonoreMizo)](https://github.com/EleonoreMizo/fmtconv)                                       | fallback when built-in resize / bit-depth conversion fails               |
