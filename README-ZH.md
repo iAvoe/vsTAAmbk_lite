@@ -14,9 +14,9 @@ vsTAAmbk 的精简版本：仅保留 **EEDI3 / NNEDI3** 抗锯齿（均使用 vs
 ### 插件
 
 **必装**：[vszip](https://github.com/dnjulek/vapoursynth-zip)
-* `vszip.EEDI3` / `vszip.NNEDI3` AA 内核，纯 CPU 实现，1080p 实测比 eedi3m 快约 3~4 倍
 * 可通过 `pip install vapoursynth-vszip` 安装，但 pip 安装的 dll 不会被自动加载在 VapourSynth R73 或更早的版本中，因为插件路径有变
-* `vszip.NNEDI3` 需要插件同目录下的 `nnedi3_weights.bin`（vszip 已打包）
+* `vszip.EEDI3` / `vszip.NNEDI3` AA 内核，纯 CPU 实现，1080p 下大约比 `eedi3m` 快约 3~4 倍
+* `vszip.NNEDI3` 需要插件同目录下的 `nnedi3_weights.bin`（vszip 已打包），1080p 下大约比 `eedi3m` 快约 1/3
 
 未加载所选 vszip 内核时抛出 RuntimeError。
 

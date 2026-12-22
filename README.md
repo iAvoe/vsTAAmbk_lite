@@ -14,9 +14,9 @@ The clip is first anti-aliased (AA), then the AA result replaces the original fr
 ### Plugins
 
 **Required**: [vszip (GitHub/dnjulek)](https://github.com/dnjulek/vapoursynth-zip)
-* `vszip.EEDI3` / `vszip.NNEDI3` AA kernels, pure CPU implementations, measured ~3–4× faster than eedi3m at 1080p
 * Can be installed via `pip install vapoursynth-vszip`, but the pip-installed dll is not autoloaded for VapourSynth R73 and earlier versions, since the plugin location differs
-* `vszip.NNEDI3` needs `nnedi3_weights.bin` beside the plugin (bundled in vszip archive)
+* `vszip.EEDI3` / `vszip.NNEDI3` AA kernels, pure CPU implementations, about 3~4 times faster than `eedi3m` at 1080p
+* `vszip.NNEDI3` needs `nnedi3_weights.bin` beside the plugin (bundled in vszip archive), about 1/3 times faster than `vszip.EEDI3` at 1080p
 
 A RuntimeError is raised when the selected vszip kernel is not loaded.
 
