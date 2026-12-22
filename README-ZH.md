@@ -1,6 +1,6 @@
 # vsTAAmbk_lite
 
-vsTAAmbk 的精简版本：仅保留 **EEDI3** 抗锯齿，解除对 `mvsfunc` / `havsfunc` 的全部脚本依赖，并将已弃用的依赖替换为当前版本。
+vsTAAmbk 的精简版本：仅保留 **EEDI3 / NNEDI3** 抗锯齿（均使用 vszip 实现），解除对 `mvsfunc` / `havsfunc` 的全部脚本依赖，并将已弃用的依赖替换为当前版本。
 
 先对 clip 做抗锯齿（AA），再在边缘 mask 指定的区域内用 AA 结果替换原帧，其余区域保持原样，从而在消除锯齿的同时尽量保留原有细节。
 
@@ -14,10 +14,11 @@ vsTAAmbk 的精简版本：仅保留 **EEDI3** 抗锯齿，解除对 `mvsfunc` /
 ### 插件
 
 **必装**：[vszip](https://github.com/dnjulek/vapoursynth-zip)
-* `vszip.EEDI3` AA 内核，纯 CPU 实现，1080p 实测比 eedi3m 快约 3~4 倍
+* `vszip.EEDI3` / `vszip.NNEDI3` AA 内核，纯 CPU 实现，1080p 实测比 eedi3m 快约 3~4 倍
 * 可通过 `pip install vapoursynth-vszip` 安装，但 pip 安装的 dll 不会被自动加载在 VapourSynth R73 或更早的版本中，因为插件路径有变
+* `vszip.NNEDI3` 需要插件同目录下的 `nnedi3_weights.bin`（vszip 已打包）
 
-未加载 vszip 时抛出 RuntimeError。
+未加载所选 vszip 内核时抛出 RuntimeError。
 
 **选装（仅扩展功能需要）**
 
@@ -53,6 +54,7 @@ import vsTAAmbk_lite as taa
 clip1 = taa.TAAmbk(clip)                       # 默认：EEDI3 AA + Sobel 边缘 mask
 clip2 = taa.TAAmbk(clip, aatypeu=0, aatypev=0) # 仅对 Y 平面 AA，色度不动
 clip3 = taa.TAAmbk(clip, mtype=0)              # 不使用 mask，全帧直接 AA
+clip4 = taa.TAAmbk(clip, aatype=3)             # NNEDI3 AA（或 aatype="Nnedi3"）
 ```
 
 ## 参数
@@ -66,8 +68,8 @@ TAAmbk(clip, aatype=2, aatypeu=None, aatypev=None, strength=0.0, cycle=0, mtype=
 | 参数                  | 默认值                               | 说明                                                                                                                                                                                                                                                                                                 |
 |---------------------|-----------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | `clip`              | —                                 | 待处理的 clip。支持 YUV 与 Gray、任意抽样格式，位深 8 / 10 / 16bit 整数格式。不支持 RGB。                                                                                                                                                                                                                                     |
-| `aatype`            | 2                                 | Y 平面的 AA 内核。仅接受 `2` / `'Eedi3'`（启用）或 `0`（跳过该平面），其余值报错。                                                                                                                                                                                                                                             |
-| `aatypeu`/`aatypev` | 同 aatype                          | U / V 平面的 AA 内核（仅 YUV clip）。设为 `0` 可跳过平面，例如只处理 Y 平面。                                                                                                                                                                                                                                               |
+| `aatype`            | 2                                 | Y 平面的 AA 内核。接受 `2` / `'Eedi3'`（vszip.EEDI3）、`3` / `'Nnedi3'`（vszip.NNEDI3）或 `0`（跳过该平面），其余值报错。                                                                                                                                                                                                     |
+| `aatypeu`/`aatypev` | 同 aatype                          | U / V 平面的 AA 内核（仅 YUV clip）。设为 `0` 可跳过平面，例如只处理 Y 平面；各平面可混用不同内核。                                                                                                                                                                                                                       |
 | `strength`          | 0                                 | 预缩小（predown）强度，范围 0~0.5，仅作用于 Y 平面。对劣质放大造成的严重锯齿有帮助。                                                                                                                                                                                                                                                 |
 | `cycle`             | 0                                 | AA 内核的循环次数（0 = 只应用一次）。用于极其严重的锯齿与 3D 锯齿。                                                                                                                                                                                                                                                            |
 | `mtype`             | 所有平面 AA 均关闭时为 0，否则为 1             | 边缘 mask 类型，mask 始终在 8bit 下构建：<br />`0`：无 mask<br />`1` / `'Sobel'`：Sobel mask（基于 TCanny）<br />`2` / `'Robert'`：Robert mask<br />`3` / `'Prewitt'`：Prewitt mask<br />`4` / `'TEdge'`：TEdge mask<br />`5` / `'Canny_Old'`：旧版连续 Canny mask<br />`6`：同 `5`（msmoosh 已移除）<br />`'Canny'`：新版二值 Canny mask |
@@ -85,16 +87,17 @@ TAAmbk(clip, aatype=2, aatypeu=None, aatypev=None, strength=0.0, cycle=0, mtype=
 | `stabilize`         | 0                                 | 用 mvutensils 稳定时域变化（`mvu.Super` → `mvu.AnalyseMany` → `mvu.Degrain` 对 clip 与 src 的差分去噪后回加），值为时域半径 1~3（需要 mvutensils 插件，与旧版 mvtools 的差异见上文）。                                                                                                                                                        |
 | `down8`             | True                              | 为 True 时先降到 8bit 再做 AA，完成后升回原位深，并用 LimitFilter 减少位深转换损失。                                                                                                                                                                                                                                           |
 | `showmask`          | 0                                 | 返回正常结果或其他内容：<br />`0` 正常输出；`1` 仅 mask；`2` mask 与 clip 上下堆叠；`3` mask 与 clip 逐帧交错；`-1` 仅文字 mask。                                                                                                                                                                                                     |
-| `**kwargs`          | —                                 | 透传给 AA 内核与 mask 函数。常用：EEDI3 的 `alpha`（0.5）/ `beta`（0.2）/ `gamma`（20）/ `nrad`（3）/ `mdis`（30）；TCanny mask 的 `sigma` / `t_h` / `t_l` / `gmmax` / `scale`；thin 的 `awarp_thresh`（默认 128）。                                                                                                               |
+| `**kwargs`          | —                                 | 透传给 AA 内核与 mask 函数。常用：EEDI3 的 `alpha`（0.5）/ `beta`（0.2）/ `gamma`（20）/ `nrad`（3）/ `mdis`（30）；NNEDI3 的 `nsize`（3）/ `nns`（1）/ `qual`（2）/ `etype`（0）/ `pscrn`（2）/ `int16_predictor`（vszip 默认 `True`，仅在显式指定时传入）；TCanny mask 的 `sigma` / `t_h` / `t_l` / `gmmax` / `scale`；thin 的 `awarp_thresh`（默认 128）。                                                                                                               |
 
 ## 与完整版的差异
 
 相对 `vsTAAmbk_src.py` 完整版：
 
-1. **仅保留 vszip.EEDI AA 内核**
-   - 移除 Eedi2 / Nnedi3 / SangNom 系列与 `daa()`（preaa）
-   - `aatype` 仅接受 `0` / `2` / `'Eedi3'`
-   - 原版使用 `eedi3m.EEDI3CL`
+1. **仅保留 vszip 的 EEDI / NNEDI AA 内核**
+   - 移除 Eedi2 / SangNom 系列与 `daa()`（preaa）
+   - `aatype` 仅接受 `0` / `2`（`'Eedi3'`）/ `3`（`'Nnedi3'`）
+   - 原版使用 `eedi3m.EEDI3CL` 与 `znedi3.nnedi3` / `nnedi3.nnedi3`，精简版统一改用 `vszip.EEDI3` 与 `vszip.NNEDI3`
+   - 参数对应：`vszip.EEDI3` 与 `eedi3m.EEDI3` 的参数名、取值范围一致，因此显式传入原版 vsTAAmbk 的默认值（`alpha=0.5, beta=0.2, gamma=20, nrad=3, mdis=30`）。`vszip.NNEDI3` 与经典 `nnedi3` 的参数名、取值范围一致（`nsize` 0–6、`nns` 0–4、`qual` 1–2、`etype` 0–1、`pscrn` 0–4），但插件自身默认值（`nsize=6, qual=1`）与原版 `AANnedi3` 的默认值（`nsize=3, nns=1, qual=2`）不同；封装中显式设置原版默认值，并在用户传入时额外透传 `etype`、`pscrn`、`int16_predictor`
 
 2. **移除 mvsfunc 依赖**
    - 内联 `_depth()`、`_limit_filter()` 替代 `mvf.Depth` / `mvf.LimitFilter`
@@ -142,7 +145,7 @@ TAAmbk(clip, aatype=2, aatypeu=None, aatypev=None, strength=0.0, cycle=0, mtype=
 | `vsTAAmbk_lite.py`      | 脚本本体——单文件精简版，从中导入 `TAAmbk` 使用                                                                                                       |
 | `vsTAAmbk_src.py`       | 上游完整版脚本（含全部 AA 内核，需 mvsfunc / havsfunc），仅供参考                                                                                        |
 | `README_src.md`         | 上游项目的原始英文说明                                                                                                                         |
-| `test/`                 | 功能测试 `test01`–`test10`：AA 内核、mtype、mask 参数、锐化 / repair、字幕 mask、showmask、thin、stabilize、kwargs / src、vszip 内核；共用工具见 `test/common.py` |
+| `test/`                 | 功能测试 `test01`–`test11`：AA 内核、mtype、mask 参数、锐化 / repair、字幕 mask、showmask、thin、stabilize、kwargs / src、vszip EEDI3 / NNEDI3 内核；共用工具见 `test/common.py` |
 | `dependencies_Win_x64/` | 随仓库打包的 Windows x64 运行时插件（`awarp.dll`、`fmtconv.dll`、`TCanny.dll` 及 `mvutensils\`、`vszip\`、`zsmooth\` 子目录），由测试脚本加载       |
 
 ## 测试

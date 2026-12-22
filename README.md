@@ -1,6 +1,6 @@
 # vsTAAmbk_lite
 
-A mini version of vsTAAmbk: keeps only **EEDI3** antialiasing, removes all script dependencies on `mvsfunc` / `havsfunc`, and replaces deprecated dependencies with current ones.
+A mini version of vsTAAmbk: keeps only **EEDI3 / NNEDI3** antialiasing (both via vszip), removes all script dependencies on `mvsfunc` / `havsfunc`, and replaces deprecated dependencies with current ones.
 
 The clip is first anti-aliased (AA), then the AA result replaces the original frame only inside the region specified by an edge mask; the rest of the frame is left untouched, so jaggies are removed while original detail is preserved as much as possible.
 
@@ -14,10 +14,11 @@ The clip is first anti-aliased (AA), then the AA result replaces the original fr
 ### Plugins
 
 **Required**: [vszip (GitHub/dnjulek)](https://github.com/dnjulek/vapoursynth-zip)
-* `vszip.EEDI3` AA kernel, pure CPU implementation, measured ~3–4× faster than eedi3m at 1080p
+* `vszip.EEDI3` / `vszip.NNEDI3` AA kernels, pure CPU implementations, measured ~3–4× faster than eedi3m at 1080p
 * Can be installed via `pip install vapoursynth-vszip`, but the pip-installed dll is not autoloaded for VapourSynth R73 and earlier versions, since the plugin location differs
+* `vszip.NNEDI3` needs `nnedi3_weights.bin` beside the plugin (bundled in vszip archive)
 
-A RuntimeError is raised when vszip is not loaded.
+A RuntimeError is raised when the selected vszip kernel is not loaded.
 
 **Optional (only for the extended features)**
 
@@ -53,6 +54,7 @@ import vsTAAmbk_lite as taa
 clip1 = taa.TAAmbk(clip)                       # default: EEDI3 AA + Sobel edge mask
 clip2 = taa.TAAmbk(clip, aatypeu=0, aatypev=0) # AA on luma plane only
 clip3 = taa.TAAmbk(clip, mtype=0)              # no mask, AA the whole frame
+clip4 = taa.TAAmbk(clip, aatype=3)             # NNEDI3 AA (or aatype="Nnedi3")
 ```
 
 ## Parameters
@@ -66,8 +68,8 @@ TAAmbk(clip, aatype=2, aatypeu=None, aatypev=None, strength=0.0, cycle=0, mtype=
 | Parameter           | Default                                   | Description                                                                                                                                                                                                                                                                                                                                                           |
 |---------------------|-------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | `clip`              | —                                         | The “sauce”. YUV, Gray, any subsampling, 8 / 10 / 16-bit integer formats are support. Except for RGB, it is not supported.                                                                                                                                                                                                                                            |
-| `aatype`            | 2                                         | AA kernel for the Y plane. Accepts only `2` / `'Eedi3'` (enabled) or `0` (skip the plane); any other value raises.                                                                                                                                                                                                                                                    |
-| `aatypeu`/`aatypev` | same as aatype                            | AA kernels for the U / V planes (YUV clips only). Set to `0` to skip a plane, e.g. process the Y plane only.                                                                                                                                                                                                                                                          |
+| `aatype`            | 2                                         | AA kernel for the Y plane. Accepts `2` / `'Eedi3'` (vszip.EEDI3), `3` / `'Nnedi3'` (vszip.NNEDI3), or `0` (skip the plane); any other value raises.                                                                                                                                                                                                                   |
+| `aatypeu`/`aatypev` | same as aatype                            | AA kernels for the U / V planes (YUV clips only). Set to `0` to skip a plane, e.g. process the Y plane only. Different kernels may be mixed per plane.                                                                                                                                                                                                                |
 | `strength`          | 0                                         | Predown (early downscale) strength within `0–0.5`, Y plane only. Helps with severe jaggies caused by poor upsampling.                                                                                                                                                                                                                                                 |
 | `cycle`             | 0                                         | # of AA kernel cycles (0 = once). For very-rough and 3D jaggies.                                                                                                                                                                                                                                                                                                      |
 | `mtype`             | 0 when all AA planes are off, otherwise 1 | Edge mask type; the mask is always built at 8-bit:<br />`0`: no mask<br />`1` / `'Sobel'`: Sobel mask (TCanny-based)<br />`2` / `'Robert'`: Robert mask<br />`3` / `'Prewitt'`: Prewitt mask<br />`4` / `'TEdge'`: TEdge mask<br />`5` / `'Canny_Old'`: legacy continuous Canny mask<br />`6`: same as `5` (msmoosh removed)<br />`'Canny'`: new binarized Canny mask |
@@ -85,16 +87,17 @@ TAAmbk(clip, aatype=2, aatypeu=None, aatypev=None, strength=0.0, cycle=0, mtype=
 | `stabilize`         | 0                                         | Stabilize temporal changes with mvutensils (`mvu.Super` → `mvu.AnalyseMany` → `mvu.Degrain` denoises the diff between clip and src, then adds it back); value is the temporal radius 1–3 (requires the mvutensils plugin; see above for differences from legacy mvtools).                                                                                             |
 | `down8`             | True                                      | When True, reduce bitdepth to 8-bit before AA and restore afterward, using LimitFilter to reduce bit-depth conversion loss.                                                                                                                                                                                                                                           |
 | `showmask`          | 0                                         | Return normal result or something else:<br />`0` normal result; `1` mask only; `2` mask stacked above the clip; `3` mask interleaved with the clip frame by frame; `-1` text mask only.                                                                                                                                                                               |
-| `**kwargs`          | —                                         | Passed arguments to AA kernel and mask functions. Common: EEDI3 `alpha` (0.5) / `beta` (0.2) / `gamma` (20) / `nrad` (3) / `mdis` (30); TCanny mask `sigma` / `t_h` / `t_l` / `gmmax` / `scale`; thin `awarp_thresh` (default 128).                                                                                                                                   |
+| `**kwargs`          | —                                         | Passed arguments to AA kernel and mask functions. Common: EEDI3 `alpha` (0.5) / `beta` (0.2) / `gamma` (20) / `nrad` (3) / `mdis` (30); NNEDI3 `nsize` (3) / `nns` (1) / `qual` (2) / `etype` (0) / `pscrn` (2) / `int16_predictor` (vszip default `True`; only passed when specified); TCanny mask `sigma` / `t_h` / `t_l` / `gmmax` / `scale`; thin `awarp_thresh` (default 128). |
 
 ## Differences from the full version
 
 Relative to the full `vsTAAmbk_src.py`:
 
-1. **Only the vszip EEDI AA kernel is kept**
-   - Eedi2 / Nnedi3 / SangNom variants and `daa()` (preaa) removed
-   - `aatype` accepts only `0` / `2` / `'Eedi3'`
-   - The original version uses `eedi3m.EEDI3CL`
+1. **Only the vszip EEDI / NNEDI AA kernels are kept**
+   - Eedi2 / SangNom variants and `daa()` (preaa) removed
+   - `aatype` accepts only `0` / `2` (`'Eedi3'`) / `3` (`'Nnedi3'`)
+   - The original version uses `eedi3m.EEDI3CL` and `znedi3.nnedi3` / `nnedi3.nnedi3`; the lite version uses `vszip.EEDI3` and `vszip.NNEDI3`
+   - Parameter compatibility: `vszip.EEDI3` accepts the same parameters/ranges as `eedi3m.EEDI3`, so the original vsTAAmbk defaults (`alpha=0.5, beta=0.2, gamma=20, nrad=3, mdis=30`) are passed through explicitly. `vszip.NNEDI3` has the same parameter names and value ranges as classic `nnedi3` (`nsize` 0–6, `nns` 0–4, `qual` 1–2, `etype` 0–1, `pscrn` 0–4), but its plugin defaults (`nsize=6, qual=1`) differ from vsTAAmbk's original `AANnedi3` defaults (`nsize=3, nns=1, qual=2`); the wrapper explicitly sets the original defaults and additionally passes `etype`, `pscrn`, `int16_predictor` when provided
 
 2. **mvsfunc dependency removal**
    - Inline `_depth()` / `_limit_filter()` replace `mvf.Depth` / `mvf.LimitFilter`
@@ -142,7 +145,7 @@ Relative to the full `vsTAAmbk_src.py`:
 | `vsTAAmbk_lite.py`      | The script itself — a single-file lite version; import `TAAmbk` from it                                                                                                                            |
 | `vsTAAmbk_src.py`       | Full version of the upstream script (all AA kernels, requires mvsfunc / havsfunc), for reference only                                                                                              |
 | `README_src.md`         | Original English notes of the upstream project                                                                                                                                                     |
-| `test/`                 | Functional tests `test01`–`test10`: AA core, mtype, mask parameters, sharpening / repair, subtitle mask, showmask, thin, stabilize, kwargs / src, vszip kernel; shared helpers in `test/common.py` |
+| `test/`                 | Functional tests `test01`–`test11`: AA core, mtype, mask parameters, sharpening / repair, subtitle mask, showmask, thin, stabilize, kwargs / src, vszip EEDI3 / NNEDI3 kernels; shared helpers in `test/common.py` |
 | `dependencies_Win_x64/` | Bundled Windows x64 runtime plugins (`awarp.dll`, `fmtconv.dll`, `TCanny.dll`, plus the `mvutensils\`, `vszip\` and `zsmooth\` subdirectories); loaded by the test scripts            |
 
 ## Tests
